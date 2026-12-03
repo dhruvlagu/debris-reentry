@@ -15,7 +15,7 @@ Status: COMMITTED (Steps 0A to 0E Feasibility Gate Complete). All Section 4 and 
 - **Horizon resolution and label-noise rule:** resolution = 20% of the horizon. Drop a horizon if label noise exceeds half the resolution for more than 25% of objects.
 - **Provisional thresholds:** at least 300 usable decays total; at least 100 in the final test block; at least 40 disturbed overall; at least 15 disturbed in the final test block spanning at least 3 independent storms.
 - **Power rule:** at least 80% power for a 15% improvement, else narrow the question or switch projects.
-- **Primary test:** paired, block bootstrap by week, alpha 0.05.
+- **Primary test:** paired, block bootstrap by week, alpha 0.05 (two-sided 95%, Amendment 36).
 - All binding rules in PROTOCOL.md Section 8 apply (point-in-time integrity, three-way chronological split, final test opened once, no tuning on final test).
 
 ## 2. Pre-Analysis Exclusions (Pre-Data Lock: 11/04/2026)
@@ -58,6 +58,7 @@ These are in effect in the scripts already run. They were made after the counts,
 - Correlation and effective-sample-size estimates for the week/storm and parent-cluster structures. [Step 0C; design recorded in Section 7]
 - Arm 2 definition; exclusion rules and the two alternatives; density models and versions; drag coefficient assumption and range; orbit-averaging method and eccentricity cutoff; decay altitude and its mapping to decay time; ballistic-coefficient window, minimum records, poor-fit rule; hindsight definition; fixed +/-20% rule; conformal procedure and assumptions. [Steps 3 to 5]
 - Final model specification. [Step 9, tag lock-v1]
+- Switch 00c_density_power.py to two-sided per Amendment 36 before running item 10. [after Step 4, see D11]
 
 ## 6. Frozen inputs at the time of this draft
 
@@ -80,6 +81,20 @@ These are in effect in the scripts already run. They were made after the counts,
 | results/00c/0c_stress/stress_results.csv | 3f24ff97788c6229f55d7bf2c0c27294575a78a1c5e24c70dee4fb618cc3aac1 |
 | results/00c/0c_stress/spec.json | 2a10b62a67fc708ba7969be522cf3bb182fe0bf83ff4d524939e4c886d13c809 |
 | src/00c/00c_stress.py | 6ba32f2fa8c6a53f3382cae0702fba5f9b69a5980399671e440a4ef158c44cbe |
+
+*Added 12/03/2026 after 0C two-sided re-check:*
+
+| File | SHA-256 |
+|---|---|
+| src/00c/00c_power.py | a11a16906e7904515e535fcaaf34ececb95b2271e539b97b16711ae805374418 |
+| src/00c/00c_stress.py | f6cd07a02968de516c104f09c6255c6ffad0e09d11152da8e20c80f570d071af |
+| results/00c/0c_twosided/spec.json | 8f06f4e9387c0f0a871632c5be4f2155c8ac03c666ffe04220cb5c07a819f70d |
+| results/00c/0c_twosided/spec_power.json | c6ab72a3c9dfea4bb015f354880e969a45da53bf9e0b6da28f6c075c87dc77f9 |
+| results/00c/0c_twosided/spec_stress.json | b8e86b8e0a83674198728225157608fd65279fbcf7601e23584d70576dab7459 |
+| results/00c/0c_twosided/power.csv | 3e9733b73f83224e3cc75e8f460cc596ce779133d42d4e27948a2da66af225c5 |
+| results/00c/0c_twosided/mde.csv | 348720282dc67e70caa30e4e3038cfa262a7cd42b5d6fd33a41d45b84ebd5079 |
+| results/00c/0c_twosided/coverage_precision.csv | e6ca15c675c80595bf52b8da58196952e941fddffdb50f03d8f3b766194c7fe8 |
+| results/00c/0c_twosided/stress_results.csv | c9d3d08c3d301aa03a8eeffc967b799532bafb9e938fb467d463919fe93bbd05 |
 
 Pull sources: Space-Track SATCAT (decays 2015-01-01 to 2026-09-30, 12,291 rows); Space-Track decay class (92,596 rows); GFZ Potsdam Kp/Ap/F10.7 file (34,682 lines, 40 header lines).
 
@@ -221,6 +236,9 @@ D5. 11/17/2026. Variance-inflation grid (1x, 2x, 3x) registered but not run. Rea
 D6. 11/16 to 11/17/2026. Uneven-effect stress test, run and closed. `src/00c/00c_stress.py` (standalone reconstruction of the 0C generator, training data only, seed 20261114, 2,000 sims per condition, 199 resamples, both week and parent-cluster bootstrap must reject, one-sided alpha 0.05). Scenarios and decision rule set before the run: null; uniform 15% (control); 30% in a random half of parent clusters; same by decay week; 25% on eccentric objects with the rest set to average 15%; 0% on eccentric objects with about 21% on near-circular. The 30% and 25% concentrations are my choices, not sourced. A 200-sim smoke run preceded the full run; nothing was changed after it. Grid: baseline-candidate correlation 0.3, 0.6, 0.9; shared-effect multiplier 0, 1, 2. Result: minimum power across non-null scenarios 0.892 at 30 d and 0.950 at 14 d (rule: at least 0.80); false-alarm rate at most 0.038; realized effects 14.8 to 16.3%. Control (uniform) minimum 0.892 and 0.950 vs 0C 0.904 and 0.972, so this generator is slightly more conservative than `00c_power.py` at the weakest corner. Cluster ICCs reproduced the notebook (0.356 at 30 d, 0.522 at 14 d); week ICCs 0.139 and 0.158. Outputs: results/00c/0c_stress/stress_results.csv and spec.json. Limits: scenarios are mild (no gain concentrated in a few clusters); power is relative to centered Model A errors, not Model B or C; test-block regime and eccentric mix are not simulated. Results affected: the 0C go/no-go Pass is no longer provisional on this item.
 D7. 11/16/2026. 0D walking skeleton ran Model A plus a fixed +/-20% interval only, on 25 training objects. Conformal (Step 5) and physics Models B and C (Step 4) do not exist. Check 5 uses Model A's altitude fit, not a drag integration. Reason: those components are built after 0D in protocol order. Results affected: the 0D physics sanity check is incomplete until rerun with Model B after Step 4. The 25 objects contain no floor-status and no UNKNOWN-class objects, so those paths are untested.
 D8. 11/17/2026. 0D check 3 cross-check used the original single-pair Signature B rule and flagged 6 of 25 objects (debris: 21622, 44467, 40068, 44325; rocket body: 40363; payload: 39395). Plots showed no persistent perigee step. A local rate z-score (hit rate against the median and MAD of 10 neighboring records on each side) gave z < 3 for 26 of 30 hits, including every hit on 21622, 40068, 39395 and 44325. Four hits on two objects had z of 3.4 or more: 40363 (z 7.9, one 1.39 km fall) and 44467 (z 5.1, 3.7, 3.4, including two 6.6 km falls 10 days apart). 44467 is breakup debris and cannot maneuver; 40363 is a rocket body, unresolved, one small event. None judged a maneuver. Probable reason for the flags (inference, not tested): the rule compares raw perigee falls to a sigma computed after drift removal. The amended rule had already failed its criterion (Amendment 30). Informational. Results affected: nothing in the scored set.
+D9. 12/03/2026. Step 1 lock written after Model A, the Step 0 code, and the 0C and 0D results already existed. PROTOCOL Step 1 says 'before any model code.' Thresholds and rules were committed earlier in PREREG (see git commit dates), but this lock is not before any model code. Results affected: none expected.
+D10. 12/03/2026. The pre-run commit required before the 0C two-sided re-check was not made. The decision rule (power at least 0.80 at a 15% effect, both bootstraps must reject at two-sided 95%) was written in PREREG before the run, but is not git-timestamped as pre-run. Results affected: none; the rule text did not change after results were seen. The rule is not claimed as git-verified pre-registered.
+D11. 12/03/2026. src/00c/00c_density_power.py still uses one-sided alpha 0.05 and is untouched. Must be switched to two-sided (Amendment 36) before Step 0C item 10 is run after Step 4. Results affected: none yet; item 10 has not been run.
 
 ### New amendments
 
@@ -243,10 +261,12 @@ D8. 11/17/2026. 0D check 3 cross-check used the original single-pair Signature B
 29. 11/16/2026. Kept primary 0C estimates training-only and permitted validation data only for a separately labeled ICC sensitivity, with no calibration or tuning (PROTOCOL.md Sec 6.6 item 14, renumbered to 29). Reason: avoid number collision with PREREG Amendment 14. Could affect ICC sensitivity reporting only.
 30. 11/16/2026. Recorded that Signature B was dropped after failing its pre-set debris false-positive criterion, and that the scored set used Signature A only. Reason: this file still listed Signature B as active, and `src/00b/00b_stepB.py` cites a nonexistent "PREREG Amendment 1". Documentation only, no counts changed. Date `00b_stepB.py apply` was first run: 11/07/2026.
 31. 11/19/2026. Defined governing label-noise statistic, formula, and per-horizon tolerance: gap-dependent uncertainty statistic, noise = max(12.0 h, 0.20 * gap_h). Formula: noise = max(12.0, 0.2 * gap_h). Tolerance: 72.0 h at 30 d, 33.6 h at 14 d, 16.8 h at 7 d (10% of horizon). Reason: reconcile discrepancy between date half-width text and gap-dependent statistic in code and results. Could affect horizon selection gate and retained horizon set.
-32. 11/19/2026. Final-test statistical inference rule for primary paired model comparison. Resolves D3. Sidedness: one-sided. Significance level: alpha = 0.05. Resampling unit: paired dual bootstrap by decay week and parent cluster. Test statistic: relative reduction in median absolute log error, 1 - (median |log(e_cand)| / median |log(e_base)|). Reason: eliminate post hoc ambiguity between protocol Section 8 binding rule 6 and Amendment 23 before Step 6 model fitting. Could affect statistical significance determinations in final evaluation (Step 10 and Test Plans).
+32. 11/19/2026. Final-test statistical inference rule for primary paired model comparison. Resolves D3. Sidedness: one-sided. Significance level: alpha = 0.05. Resampling unit: paired dual bootstrap by decay week and parent cluster. Test statistic: relative reduction in median absolute log error, 1 - (median |log(e_cand)| / median |log(e_base)|). Reason: eliminate post hoc ambiguity between protocol Section 8 binding rule 6 and Amendment 23 before Step 6 model fitting. Could affect statistical significance determinations in final evaluation (Step 10 and Test Plans). (sidedness superseded by Amendment 36)
 33. 11/19/2026. Deferred Step 0C item 10 (density-by-regime contrast power evaluation, variants a and b) to after Step 4 under D1/D2. If statistical power at the pre-stated 5% smallest meaningful difference in median absolute log error is under 80% using the disturbed storm sample size, the RQ2 headline will be reported as descriptive only. Reason: item 10 requires physics Models B and C across density models and BC variants, which are not constructed until Step 4. Could affect RQ2 headline status and test plan interpretation.
 34. 11/19/2026. Space-Track comparator 60day_msg dropped for lack of verified point-in-time overlap at retained horizons (30 d and 14 d). Reason: TIP comparator was dropped in Amendment 16/20 due to lack of point-in-time overlap at 30 d and 14 d, and 60day_msg overlap remains unverified. Evaluation relies on internal baselines: Model A, centered Model A, and fixed +/-20% interval rule. Could affect Test Plan B and secondary comparator reporting.
 35. 11/19/2026. Repository handling of raw TLE-derived files under data/frozen: untrack and gitignore data/frozen raw TLE files, keeping them local and relying on CHECKSUMS.txt for verification. Reason: Space-Track redistribution terms remain unverified; raw TLE-derived data should not be tracked remotely without verified permission. Could affect repository structure and open data dissemination.
+36. (12/03/2026) Primary paired test changed from one-sided alpha 0.05 to two-sided 95%. Statistic unchanged: relative reduction in median absolute log error, 1 - (median |log(e_cand)| / median |log(e_base)|). Resampling unchanged: paired dual bootstrap by decay week and parent cluster. A result is 'detected' only if BOTH bootstrap 95% percentile intervals (2.5th and 97.5th percentiles) exclude 0, and in the same direction. Direction positive = improvement, negative = harm; both are reportable findings. Supersedes Amendment 32 on sidedness only. Reason: no pre-assumed direction for RQ2 and RQ4; harm must be detectable. Could affect: 0C power (previously computed one-sided), final-test significance calls, all Test Plan contrasts.
+37. (12/03/2026) Real-data tests use at least 9,999 bootstrap resamples (paired dual bootstrap by decay week and parent cluster): the Step 10 final test and all Test Plan A to D contrasts. Reason: the 0C re-check used 199 resamples, which leaves about 5 draws in each 2.5% tail, so interval edges are noisy. 0C results are unchanged and retained with the 199-resample flag. Could affect final-test significance calls and Test Plan interval widths.
 
 ### Amendment Numbering Reconciliation Table
 
@@ -276,3 +296,30 @@ D8. 11/17/2026. 0D check 3 cross-check used the original single-pair Signature B
 | Step 0E Fix 11/19/2026 | 33 | 6.6 item 33 | Deferral of 0C item 10 and RQ2 power rule (resolves D2) |
 | Step 0E Fix 11/19/2026 | 34 | 6.6 item 34 | Space-Track comparator 60day_msg dropped |
 | Step 0E Fix 11/19/2026 | 35 | 6.6 item 35 | Repository handling of raw data under data/frozen untracked |
+| Step 1, 12/03/2026 | 36 | 6.6 item 36 | Two-sided 95% primary test (supersedes 32 on sidedness) |
+| Step 1, 12/03/2026 | 37 | 6.6 item 37 | At least 9,999 bootstrap resamples for real-data tests |
+
+## 8. 0C re-check under two-sided test, 12/03/2026
+
+- **Purpose:** confirm the locked power rule still holds under the stricter two-sided 95% test (Amendment 36).
+- **Rule (unchanged, locked):** power at least 0.80 for a 15% improvement, at 30 d and 14 d.
+- **Detection definition:** both week and parent-cluster bootstrap 95% two-sided percentile intervals (2.5th and 97.5th percentiles) exclude 0 on the improvement side (for non-null improvement conditions; overall two-sided detection requires both 95% intervals to exclude 0 in the same direction).
+- **Scope:** rerun the `src/00c/00c_power.py` grid (`corr_mult` in {0, 1, 2}, `pair_r` in {0.3, 0.6, 0.9}, `effects` in {0.0, 0.10, 0.15, 0.25}) AND `src/00c/00c_stress.py` scenarios (`null`, `uniform` 15%, `cluster_half` 30%, `week_half`, `ecc_scaled` 25%, `circ_only` 0% on eccentric) across the full 3x3 grid (`rho` in {0.3, 0.6, 0.9}, `icc_mult` in {0.0, 1.0, 2.0}).
+- **Unchanged simulation settings:** seed `20261114`, `2,000` simulations per condition, centered Model A stand-in baseline (`data/frozen/modelA_train.parquet`), empirical-quantile generator, training data only.
+- **False-alarm check:** `null` scenario rate must be at most 0.05 two-sided (expect near 0.05 or below).
+- **Pass:** minimum power across all non-null 15%-effect conditions is at least 0.80 at both horizons (30 d and 14 d).
+- **If FAIL:** stop; do not pick a fallback, do not tweak the effect size or grids; report the table and wait.
+- **Resample count:** keep current resample count (`nboot = 199` / `B = 199`) for this rerun. Flagged: 199 resamples is below 999, since 2.5% tails from 199 resamples provide only about 5 draws per tail; resample count is not changed here without logging a separate deviation.
+- **Outputs:** write to `results/00c/0c_twosided/` (new folder; prior one-sided outputs in `results/00c/0c/` and `results/00c/0c_stress/` retained untouched).
+
+### 0C re-check, two-sided (go/no-go addendum)
+
+Date: 12/03/2026
+Part: 0C (two-sided re-check, Amendment 36)
+Threshold (written before looking): At least 0.80 power for a 15% improvement across all non-null conditions at 30 d and 14 d under the two-sided 95% dual bootstrap (2.5th and 97.5th percentile intervals excluding 0 on the improvement side in both week and parent-cluster bootstraps); null false-alarm rate at most 0.05 two-sided. Pre-registered in Section 8 (`0C re-check under two-sided test, 12/03/2026`) prior to execution (base repo commit `6271391`; pre-run edits left uncommitted per user instruction).
+Measured value:
+- 30 d minimum power (15% target): `0.8390` in `00c_power.py` (`corr_mult=0, pair_r=0.3`); `0.8355` (`0.836`) across all non-null `00c_stress.py` scenarios (`ecc_scaled` at `rho=0.3, mult=0.0`). Null false-alarm max: `0.0430` (`00c_power.py`), `0.0460` (`00c_stress.py`).
+- 14 d minimum power (15% target): `0.9370` in `00c_power.py` (`corr_mult=0, pair_r=0.3`); `0.9110` (`0.911`) across all non-null `00c_stress.py` scenarios (`circ_only` at `rho=0.3, mult=0.0`). Null false-alarm max: `0.0515` (`00c_power.py` at `k=1, r=0.3`), `0.0405` (`00c_stress.py`).
+Pass / Fail / Narrowed claim: PASS at both horizons (`0.8355 >= 0.80` at 30 d; `0.9110 >= 0.80` at 14 d). Prior 11/16/2026 one-sided 0C record and narrowed claim (disturbed-regime coverage descriptive only) remain unchanged.
+Fallback triggered? (Y/N): N
+Data problems found: `nboot = 199` (`B = 199`) retained for parity with the original 0C run and flagged as below 999 (~5 draws per 2.5% tail); `00c_power.py` 14 d null cell (`k=1, r=0.3`) is `0.0515` (within 0.3 Monte Carlo SE of 0.05 at N=2,000); edits and outputs remain uncommitted in the working tree per user instruction.

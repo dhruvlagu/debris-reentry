@@ -2,7 +2,7 @@
 
 **Research Protocol (v5, aero-first)**
 Category: Physical Science and Engineering. Project type: Engineering with Data Analysis.
-Protocol amendments are logged in Section 6.3 (items 1 to 5), Section 6.5 (items 1 to 12), and Section 6.6 (items 25 to 35).
+Protocol amendments are logged in Section 6.3 (items 1 to 5), Section 6.5 (items 1 to 12), and Section 6.6 (items 25 to 37).
 
 This protocol is binding. Every threshold, rule, and metric below is written and dated before the results it governs are seen. Deviations are logged in the project notebook with date and reason. Locked items are never edited silently.
 
@@ -46,7 +46,7 @@ Environmental and policy motivation (orbital debris as a shared-resource problem
 
 ## 4. Scope
 
-- **In scope:** uncontrolled objects (rocket bodies, debris, dead payloads) that decayed between 2015 and 2026 with sufficient terminal tracking, forecast at horizons of 30 days or less before reentry.
+- **In scope:** uncontrolled objects (rocket bodies, debris, dead payloads) that decayed from 2015 to 2025, well-tracked objects only (with sufficient terminal tracking), forecast at horizons of 30 days or less before reentry.
 - **Out of scope:** controlled deorbits, active constellation satellites, maneuvering objects, objects still in orbit, ground-impact prediction, and emissions estimation.
 - **Scope limit stated wherever results appear:** only objects that actually decayed are scored.
 
@@ -132,10 +132,12 @@ Note: Numbered in a single unified sequence (25 to 35) aligned with PREREG.md an
 29. (11/16/2026) Kept primary 0C estimates training-only and permitted validation data only for a separately labeled ICC sensitivity, with no calibration or tuning.
 30. (11/16/2026) Signature B dropped after failing its debris false-positive criterion (18.2% vs 5% threshold); scored population uses Signature A only. Date `00b_stepB.py apply` was first run: 11/07/2026.
 31. (11/19/2026) Defined governing label-noise statistic, formula, and per-horizon tolerance: gap-dependent uncertainty statistic, noise = max(12.0 h, 0.20 * gap_h). Formula: noise = max(12.0, 0.2 * gap_h). Tolerance is 72.0 h at 30 d, 33.6 h at 14 d, 16.8 h at 7 d (10% of horizon). Reason: reconcile definition in text with calculation in code and results. Could affect horizon selection gate and retained horizon set.
-32. (11/19/2026) Final-test statistical inference rule for primary paired model comparison. Resolves D3. Sidedness: one-sided. Significance level: alpha = 0.05. Resampling unit: paired dual bootstrap by decay week and parent cluster. Test statistic: relative reduction in median absolute log error, 1 - (median |log(e_cand)| / median |log(e_base)|). Reason: reconcile Section 8 binding rule 6 with 0C practice before Step 6. Could affect statistical significance determinations on final test.
+32. (11/19/2026) Final-test statistical inference rule for primary paired model comparison. Resolves D3. Sidedness: one-sided. Significance level: alpha = 0.05. Resampling unit: paired dual bootstrap by decay week and parent cluster. Test statistic: relative reduction in median absolute log error, 1 - (median |log(e_cand)| / median |log(e_base)|). Reason: reconcile Section 8 binding rule 6 with 0C practice before Step 6. Could affect statistical significance determinations on final test. (sidedness superseded by Amendment 36)
 33. (11/19/2026) Step 0C item 10 (density-by-regime power evaluation, variants a and b) deferred to post-Step 4 under D1/D2. If power at the 5% smallest meaningful difference in median absolute log error is under 80% using the disturbed storm sample size, the RQ2 headline is reported as descriptive only. Reason: requires physics Models B and C across density models and BC variants. Could affect RQ2 headline status.
 34. (11/19/2026) Space-Track comparator 60day_msg dropped for lack of verified point-in-time overlap at retained horizons (30 d and 14 d). Reason: TIP comparator was dropped for lack of overlap, and 60day_msg overlap remains unverified. Evaluation relies on internal baselines: Model A, centered Model A, and fixed +/-20% interval rule. Could affect Test Plan B and secondary comparator reporting.
 35. (11/19/2026) Repository handling of raw data under data/frozen: untrack and gitignore data/frozen raw TLE files, keeping them local and relying on CHECKSUMS.txt for verification. Reason: Space-Track redistribution terms remain unverified; raw TLE-derived data should not be tracked remotely without verified permission. Could affect repository structure and open data dissemination.
+36. (12/03/2026) Primary paired test changed from one-sided alpha 0.05 to two-sided 95%. Statistic unchanged: relative reduction in median absolute log error, 1 - (median |log(e_cand)| / median |log(e_base)|). Resampling unchanged: paired dual bootstrap by decay week and parent cluster. A result is 'detected' only if BOTH bootstrap 95% percentile intervals (2.5th and 97.5th percentiles) exclude 0, and in the same direction. Direction positive = improvement, negative = harm; both are reportable findings. Supersedes Amendment 32 on sidedness only. Reason: no pre-assumed direction for RQ2 and RQ4; harm must be detectable. Could affect: 0C power (previously computed one-sided), final-test significance calls, all Test Plan contrasts.
+37. (12/03/2026) Real-data tests use at least 9,999 bootstrap resamples (paired dual bootstrap by decay week and parent cluster): the Step 10 final test and all Test Plan A to D contrasts. Reason: the 0C re-check used 199 resamples, which leaves about 5 draws in each 2.5% tail, so interval edges are noisy. 0C results are unchanged and retained with the 199-resample flag. Could affect final-test significance calls and Test Plan interval widths.
 
 ## 7. Design criteria and constraints
 
@@ -145,15 +147,15 @@ Written before any modeling.
 1. **Point accuracy:** median and 90th-percentile absolute error of predicted remaining time to reentry, at each horizon.
 2. **Interval calibration:** observed coverage versus nominal (50% and 90%), with confidence intervals, overall and by space-weather regime.
 3. **Interval sharpness:** mean interval width in days, and the interval score, which penalizes both intervals that are too wide and intervals that miss.
-4. **Physical attribution:** the reduction in median absolute log error obtained by correcting each physical input in turn (density model, space-weather forcing, ballistic coefficient), with confidence intervals.
+4. **Physical attribution:** primary: the change in median absolute log error from a density-model swap, resolved by space-weather regime (with both BC-refit and BC-frozen variants); secondary: the reductions in median absolute log error from correcting space-weather forcing and ballistic coefficient, all with confidence intervals.
 
 **Constraints:** public data only, no hardware, compliance with data-provider terms, computation on a laptop.
 
 ## 8. Fixed definitions and rules
 
 **Forecast task**
-- **Target:** remaining time to reentry in days, from issue time to the official decay time.
-- **Horizons:** 30, 14, 7, 3, and 1 days before reentry. Any horizon failing the label-noise gate (Step 0B) is dropped.
+- **Target:** remaining time to reentry in days, from issue time to the official decay time, defined as the SATCAT decay date at 12:00 UTC, plus or minus 12 hours.
+- **Horizons:** 30 and 14 days before reentry (the 7, 3, and 1 day horizons were dropped after failing the Step 0B label-noise gate).
 - **Requirement:** at least 3 tracking records created in the 14 days before issue, using the same flat minimum in every altitude band. Report retention by band.
 - **Output:** a median forecast with 50% and 90% intervals.
 - **Error scale:** natural log of predicted over actual remaining time (errors grow with horizon), reported alongside absolute days.
@@ -167,12 +169,12 @@ Written before any modeling.
 - **Storm event:** a block of 3-hour Kp values of 6 or more, merged when separated by less than 48 hours. Counts are also reported with 12-hour and 24-hour merge windows as a sensitivity check.
 
 **Binding rules**
-1. **Point-in-time integrity:** every forecast uses only tracking records published before its issue time, and only space-weather values available at issue time for its arm.
+1. **Point-in-time integrity:** every forecast uses only tracking records meeting the publication-lag rule (TLE epoch plus 24 hours must be at or before issue time), and only space-weather values available at issue time for its arm.
 2. **Three-way chronological split:** training, validation, final test. No random split as a primary analysis.
 3. **The final test block is opened once.** Any model change afterward is a new development cycle and needs a new untouched period.
 4. **No tuning on the final test.**
 5. **Pre-commitment:** thresholds, regimes, exclusion rules, metrics, and split are written, dated, and version-tagged before any result that could influence them exists.
-6. **Cluster-aware statistics:** confidence intervals and hypothesis tests use a paired dual block bootstrap by decay week and parent cluster, with one-sided alpha = 0.05, and test statistic defined as relative reduction in median absolute log error (Amendment 32, resolving D3). Objects decaying in the same storm are not treated as independent.
+6. **Cluster-aware statistics:** confidence intervals and hypothesis tests use a paired dual block bootstrap by decay week and parent cluster, with two-sided 95% (Amendment 36), and test statistic defined as relative reduction in median absolute log error (Amendment 32, resolving D3). Objects decaying in the same storm are not treated as independent.
 7. **Paired comparisons** on identical objects and issue times.
 8. **All pre-specified metrics are reported,** including unfavorable ones, with confidence intervals.
 9. **Reproducibility:** frozen inputs with checksums, pinned library versions, recorded seeds, and a verified fresh-run reproduction.
@@ -214,7 +216,7 @@ Use training-period data for all primary estimates. A separately labeled ICC sen
 2. Estimate error variance per horizon and the correlation among objects decaying in the same week. Compute the effective sample size.
 3. Simulate paired baseline and candidate errors where the candidate is 10%, 15%, and 25% better, preserving the estimated correlation (also at zero and double the estimate).
 4. Run the planned paired test on each simulated dataset.
-5. Power is the fraction of simulations that detect the improvement at a 5% significance level.
+5. Power is the fraction of simulations in which both bootstrap 95% two-sided intervals exclude 0 on the improvement side (Amendment 36).
 6. Compute how precisely coverage can be measured in the disturbed regime, and whether 80% can be distinguished from 90%.
 7. Test whether arms 1 and 2 are distinguishable at each horizon. If they are not, arm 2 is reported as equivalent to arm 1 at those horizons.
 8. Compute the detectable size of each error-budget contrast in Test Plan D.
@@ -228,7 +230,7 @@ Real held-out errors are never edited to manufacture power.
 
 ### 0D. Walking skeleton
 Run the entire pipeline on about 25 objects: data pull, decay label, space-weather join, forecasts, intervals, coverage scoring. The 0D walking skeleton ran Model A with a fixed +/-20% interval and no space-weather join (D7); Check 5 evaluates Model A's altitude fit and reruns with Model B after Step 4. All checks must pass:
-1. Every forecast uses only records published before its issue time.
+1. Every forecast uses only records with availability (TLE epoch plus 24 hours) at or before its issue time.
 2. Deleting outputs and rerunning from frozen inputs reproduces them.
 3. Manual inspection of 10 objects finds no controlled objects.
 4. Date and time-zone handling is verified.
@@ -443,7 +445,7 @@ Horizons kept after label-noise gate:       30 d, 14 d
 Thresholds (total / test / disturbed):      300 / 100 / 40, with 15 in test (provisional)
 Power rule:                                 >= 80% at 15% effect, else narrow or switch (locked)
 Smallest meaningful density difference:     5% in median absolute log error [Step 0C]
-Primary test:                               paired dual block bootstrap by decay week and parent cluster, one-sided alpha = 0.05, test statistic: relative reduction in median absolute log error (Amendment 32, resolving D3)
+Primary test:                               paired dual block bootstrap by decay week and parent cluster, two-sided 95% (Amendment 36), test statistic: relative reduction in median absolute log error (Amendment 32, resolving D3)
 Primary contrast definition (density by regime): [Test Plan D]
 BC-refit vs BC-frozen variants:             [Test Plan D]
 Arm 2 definition and window:                [Step 3]

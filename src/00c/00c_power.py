@@ -122,19 +122,32 @@ def run_cell(st, wk, cl, delta, kmult, r, a, rng, Q=None):
         codes, KK = blocks[nm]
         Ws[nm] = rng.multinomial(KK, np.full(KK, 1 / KK), size=a.nboot)[:, codes].astype(np.float32)
     mid = (n - 1) // 2
-    rej, rh = 0, []
+    rej, rej_pos, rej_neg, rh = 0, 0, 0, []
     for _ in range(a.nsim):
         G = rng.standard_normal(K)[wk] * np.sqrt(fw) + rng.standard_normal(Kc)[cl] * np.sqrt(fc)
         b, c = gen(rng, G)
         ab, ac = np.abs(b), np.abs(kap * c)
         ob, oc = np.argsort(ab), np.argsort(ac)
         rh.append(1 - ac[oc][mid] / ab[ob][mid])
-        ok = True
-        for nm in use:
-            Rb = 1 - wmed(ac, oc, Ws[nm]) / wmed(ab, ob, Ws[nm])
-            ok &= bool(np.quantile(Rb, a.alpha) > 0)
-        rej += ok
-    return rej / a.nsim, float(np.mean(rh))
+        if a.sidedness == "one":
+            ok = True
+            for nm in use:
+                Rb = 1 - wmed(ac, oc, Ws[nm]) / wmed(ab, ob, Ws[nm])
+                ok &= bool(np.quantile(Rb, a.alpha) > 0)
+            rej += ok
+            rej_pos += ok
+        else:
+            ok_pos = True
+            ok_neg = True
+            for nm in use:
+                Rb = 1 - wmed(ac, oc, Ws[nm]) / wmed(ab, ob, Ws[nm])
+                lo, hi = np.quantile(Rb, [a.alpha / 2.0, 1.0 - a.alpha / 2.0])
+                ok_pos &= bool(lo > 0.0)
+                ok_neg &= bool(hi < 0.0)
+            rej += int(ok_pos or ok_neg)
+            rej_pos += int(ok_pos)
+            rej_neg += int(ok_neg)
+    return rej / a.nsim, rej_pos / a.nsim, rej_neg / a.nsim, float(np.mean(rh))
 
 
 def cov_precision(n_eff, p0=0.9, p1=0.8, alpha=0.05):
@@ -150,6 +163,9 @@ def main():
     p.add_argument("--nsim", type=int, default=2000)
     p.add_argument("--nboot", type=int, default=199)
     p.add_argument("--alpha", type=float, default=0.05)
+    p.add_argument("--sidedness", choices=["one", "two"], default="two",
+                   help="one-sided lower-tail > 0 (legacy) or two-sided 1-alpha percentile interval (Amendment 36)")
+    p.add_argument("--spec-name", default="spec.json")
     p.add_argument("--effects", type=float, nargs="+", default=[0.0, 0.10, 0.15, 0.25])
     p.add_argument("--corr_mult", type=float, nargs="+", default=[0, 1, 2])
     p.add_argument("--pair_r", type=float, nargs="+", default=[0.3, 0.6, 0.9])
@@ -183,9 +199,10 @@ def main():
         for km in a.corr_mult:
             for r in a.pair_r:
                 for dl in a.effects:
-                    pw, rh = run_cell(st, wk, cl, dl, km, r, a, rng, Q)
-                    power.append(dict(horizon=h, corr_mult=km, pair_r=r, effect=dl, power=pw, mean_R_hat=rh))
-                    print(f"h={h} k={km} r={r} eff={dl:.2f} power={pw:.3f}", flush=True)
+                    pw, pw_pos, pw_neg, rh = run_cell(st, wk, cl, dl, km, r, a, rng, Q)
+                    power.append(dict(horizon=h, corr_mult=km, pair_r=r, effect=dl,
+                                      power=pw, power_pos=pw_pos, power_neg=pw_neg, mean_R_hat=rh))
+                    print(f"h={h} k={km} r={r} eff={dl:.2f} power={pw:.3f} (pos={pw_pos:.3f}, neg={pw_neg:.3f})", flush=True)
         pdf = pd.DataFrame(power)
         pdf = pdf[(pdf.horizon == h)]
         for (km, r), g in pdf[pdf.effect > 0].groupby(["corr_mult", "pair_r"]):
@@ -207,9 +224,10 @@ def main():
     except Exception:
         gh = None
     json.dump(dict(args=vars(a), cols=COL, data_sha256=sha256(a.data), git=gh,
+                   sidedness=a.sidedness, resamples=a.nboot,
                    numpy=np.__version__, pandas=pd.__version__, python=sys.version,
                    runtime_s=time.time() - t0, structure=stats),
-              open(f"{a.out}/spec.json", "w"), indent=2, default=float)
+              open(f"{a.out}/{a.spec_name}", "w"), indent=2, default=float)
     print(json.dumps(stats, indent=2, default=float))
 
 

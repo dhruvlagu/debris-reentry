@@ -16,7 +16,7 @@ Usage:  python3 src/00c_stress.py --sims 200          # smoke run
         python3 src/00c_stress.py                       # full (2000 sims, reduced grid)
         python3 src/00c_stress.py --full                # full 3x3 grid, slow
 """
-import argparse, hashlib, json, os, sys, time
+import argparse, hashlib, json, os, subprocess, sys, time
 import numpy as np
 import pandas as pd
 from scipy.stats import norm, rankdata
@@ -78,7 +78,7 @@ def delta_vector(scen, rng, ecc_mask, f, gw, gc, nw, nc):
     raise ValueError(scen)
 
 
-def simulate(es, gw, gc, ecc_mask, icc_w, icc_c, rho, mult, scen, sims, rng):
+def simulate(es, gw, gc, ecc_mask, icc_w, icc_c, rho, mult, scen, sims, rng, sidedness="two"):
     n, nw, nc = len(es), gw.max() + 1, gc.max() + 1
     f = float(ecc_mask.mean())
     s = mult * (icc_w + icc_c)
@@ -87,7 +87,7 @@ def simulate(es, gw, gc, ecc_mask, icc_w, icc_c, rho, mult, scen, sims, rng):
     b = np.sqrt(mult * icc_c * scale)
     c = np.sqrt(max(1e-9, 1 - a * a - b * b))
     grid = np.arange(n)
-    det = eff = 0
+    det = det_pos = det_neg = 0
     effs = []
     for _ in range(sims):
         uw, uc = rng.standard_normal(nw), rng.standard_normal(nc)
@@ -105,18 +105,35 @@ def simulate(es, gw, gc, ecc_mask, icc_w, icc_c, rho, mult, scen, sims, rng):
         mb0 = wmedian(ab, ob, w1)[0]
         mc0 = wmedian(ac, oc, w1)[0]
         effs.append(100 * (mb0 - mc0) / mb0)
-        ok = True
-        for grp_idx, G in ((gw, nw), (gc, nc)):
-            cnt = rng.multinomial(G, np.full(G, 1.0 / G), size=B)
-            W = cnt[:, grp_idx].astype(float)
-            mb = wmedian(ab, ob, W)
-            mc = wmedian(ac, oc, W)
-            stat = (mb - mc) / mb
-            if (stat <= 0).mean() >= ALPHA:  # one-sided: reject if lower tail clears zero
-                ok = False
-                break
-        det += ok
-    return det / sims, float(np.mean(effs)), float(np.std(effs))
+        if sidedness == "one":
+            ok = True
+            for grp_idx, G in ((gw, nw), (gc, nc)):
+                cnt = rng.multinomial(G, np.full(G, 1.0 / G), size=B)
+                W = cnt[:, grp_idx].astype(float)
+                mb = wmedian(ab, ob, W)
+                mc = wmedian(ac, oc, W)
+                stat = (mb - mc) / mb
+                if (stat <= 0).mean() >= ALPHA:  # one-sided: reject if lower tail clears zero
+                    ok = False
+                    break
+            det += ok
+            det_pos += ok
+        else:
+            ok_pos = True
+            ok_neg = True
+            for grp_idx, G in ((gw, nw), (gc, nc)):
+                cnt = rng.multinomial(G, np.full(G, 1.0 / G), size=B)
+                W = cnt[:, grp_idx].astype(float)
+                mb = wmedian(ab, ob, W)
+                mc = wmedian(ac, oc, W)
+                stat = (mb - mc) / mb
+                lo, hi = np.quantile(stat, [ALPHA / 2.0, 1.0 - ALPHA / 2.0])
+                ok_pos &= bool(lo > 0.0)
+                ok_neg &= bool(hi < 0.0)
+            det += int(ok_pos or ok_neg)
+            det_pos += int(ok_pos)
+            det_neg += int(ok_neg)
+    return det / sims, det_pos / sims, det_neg / sims, float(np.mean(effs)), float(np.std(effs))
 
 
 def main():
@@ -125,6 +142,9 @@ def main():
     ap.add_argument("--out", default="results/0c_stress")
     ap.add_argument("--sims", type=int, default=2000)
     ap.add_argument("--alpha", type=float, default=ALPHA)
+    ap.add_argument("--sidedness", choices=["one", "two"], default="two",
+                    help="one-sided lower-tail > 0 (legacy) or two-sided 1-alpha percentile interval (Amendment 36)")
+    ap.add_argument("--spec-name", default="spec.json")
     ap.add_argument("--full", action="store_true", help="3x3 grid (rho 0.3/0.6/0.9 x mult 0/1/2)")
     a = ap.parse_args()
     globals()["ALPHA"] = a.alpha
@@ -155,18 +175,25 @@ def main():
             for rho in rhos:
                 for mult in mults:
                     rng = np.random.default_rng([SEED, si, h, int(rho * 10), int(mult * 10)])
-                    p, eff, effsd = simulate(es, gw, gc, ecc_mask, icc_w, icc_c, rho, mult, scen, a.sims, rng)
+                    p, p_pos, p_neg, eff, effsd = simulate(es, gw, gc, ecc_mask, icc_w, icc_c, rho, mult, scen, a.sims, rng, a.sidedness)
                     rows.append(dict(horizon=h, scenario=scen, rho=rho, icc_mult=mult, power=p,
+                                     power_pos=p_pos, power_neg=p_neg,
                                      realized_effect_pct=eff, realized_effect_sd=effsd))
-                    print(f"  {scen:13s} rho={rho} mult={mult}: rate={p:.3f}  realized effect {eff:5.1f}% (sd {effsd:.1f})  [{time.time()-t0:.0f}s]", flush=True)
+                    print(f"  {scen:13s} rho={rho} mult={mult}: rate={p:.3f} (pos={p_pos:.3f}, neg={p_neg:.3f})  realized effect {eff:5.1f}% (sd {effsd:.1f})  [{time.time()-t0:.0f}s]", flush=True)
 
     res = pd.DataFrame(rows)
     res.to_csv(f"{a.out}/stress_results.csv", index=False)
-    json.dump(dict(seed=SEED, sims=a.sims, bootstrap=B, alpha=ALPHA, target=TARGET, rho_grid=rhos,
+    try:
+        gh = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        gh = None
+    json.dump(dict(seed=SEED, sims=a.sims, bootstrap=B, resamples=B, alpha=ALPHA,
+                   sidedness=a.sidedness, target=TARGET, rho_grid=rhos,
                    mult_grid=mults, scenarios=scens, per_horizon=spec,
+                   git=gh, runtime_s=time.time() - t0,
                    numpy=np.__version__, pandas=pd.__version__, pq=a.pq,
                    pq_sha256=hashlib.sha256(open(a.pq, "rb").read()).hexdigest()),
-              open(f"{a.out}/spec.json", "w"), indent=1, default=str)
+              open(f"{a.out}/{a.spec_name}", "w"), indent=1, default=str)
 
     print("\n=== SUMMARY: min over grid (80% line = pass; 'null' row is false-alarm rate) ===")
     summ = res.groupby(["horizon", "scenario"]).agg(min_rate=("power", "min"), max_rate=("power", "max"),
