@@ -31,3 +31,11 @@ data/frozen/tle2024_pilot_records.csv
 data/frozen/candidates.csv
 data/frozen/modelA_train.parquet
 data/frozen/pilot_ids.csv
+data/frozen/step2/
+
+data/raw/
+data/frozen/step2/
+data/frozen/tle*
+*WeeklyPDF*
+prf*.pdf
+.DS_Store
