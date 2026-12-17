@@ -39,3 +39,4 @@ data/frozen/tle*
 *WeeklyPDF*
 prf*.pdf
 .DS_Store
+data/frozen/

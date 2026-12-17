@@ -51,8 +51,8 @@ def main():
     ap.add_argument("--scored", required=True, nargs="+")
     ap.add_argument("--drop_jump", action="store_true", help="NON-CAUSAL DIAGNOSTIC ONLY: flag_jump uses post-issue neighbors (Rule 1). Never a forecast result.")
     ap.add_argument("--tle", required=True)
-    ap.add_argument("--out", default="data/frozen/modelA_train.parquet")
-    ap.add_argument("--log", default="results/0c/modelA_build.json")
+    ap.add_argument("--out", default="data/frozen/modelA_train_v2.parquet")
+    ap.add_argument("--log", default="results/00c/modelA_v2_build/modelA_build.json")
     ap.add_argument("--seed", type=int, default=20261114)
     a = ap.parse_args()
 
@@ -120,11 +120,11 @@ def main():
 
     df = pd.DataFrame(out)
     assert df.decay_time.max() < end
-    keep = df[df.status != "insufficient"]
+    keep = df
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     os.makedirs(os.path.dirname(a.log) or ".", exist_ok=True)
     keep.to_parquet(a.out, index=False) if a.out.endswith(".parquet") else keep.to_csv(a.out, index=False)
-    audit = keep.sample(min(10, len(keep)), random_state=a.seed)
+    audit = keep[keep.status != "insufficient"].sample(min(10, int((keep.status != "insufficient").sum())), random_state=a.seed)
     audit.to_csv(os.path.splitext(a.log)[0] + "_audit10.csv", index=False)
     counts = df.groupby(["horizon_d", "status"]).size().unstack(fill_value=0)
     print(counts)

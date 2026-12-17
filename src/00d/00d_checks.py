@@ -16,10 +16,11 @@ import pandas as pd
 from scipy.stats import theilslopes
 
 PQ = "data/frozen/modelA_train.parquet"
+PQ2 = "data/frozen/modelA_train_v2.parquet"
 TLE = "data/frozen/tle_merged_dupfilt.csv"
 CAND = "data/frozen/candidates.csv"
 SEL = "results/00d/selection.json"
-BUILDER = "src/00c_build_modelA.py"
+BUILDER = "src/00c/00c_build_modelA.py"
 P = dict(window_d=10.0, lag_h=24.0, min_sets=3, decay_alt_km=120.0, ecc_cut=0.01,
          re_km=6378.137, min_days=0.5, cap_days=365.0)
 THR_A, THR_P = 1.08, 1.06  # PREREG Sec 4 maneuver thresholds (5 x sigma)
@@ -287,11 +288,33 @@ def main():
                             "--out", out_tmp, "--log", f"{tmp}/build.json"], check=True, stdout=subprocess.DEVNULL)
             k = ["norad_id", "horizon_d"]
             n = pd.read_parquet(out_tmp).sort_values(k).reset_index(drop=True)
+            o2 = pd.read_parquet(PQ2).sort_values(k).reset_index(drop=True)
             o = pd.read_parquet(PQ).sort_values(k).reset_index(drop=True)
-            res["2 builder rerun identical"] = bool(n.equals(o))
-            print(f"  builder rerun vs frozen parquet identical: {res['2 builder rerun identical']} ({len(n)} vs {len(o)} rows)")
+
+            print(f"  rebuilt rows: {len(n)} (v2: {len(o2)}, old: {len(o)})")
+            print("  rebuilt status counts (horizon_d x status):")
+            print(pd.crosstab(n["horizon_d"], n["status"]).to_string())
+
+            try:
+                pd.testing.assert_frame_equal(n, o2)
+                ok_v2 = True
+            except AssertionError:
+                ok_v2 = False
+            res["2 builder rebuild == v2 (full)"] = ok_v2
+            print(f"  builder rebuild == v2 (full): {'PASS' if ok_v2 else 'FAIL'} ({len(n)} vs {len(o2)} rows)")
+
+            shared_cols = [c for c in o.columns if c in n.columns]
+            n_sub = n[n["status"] != "insufficient"][shared_cols].reset_index(drop=True)
+            o_sub = o[shared_cols].reset_index(drop=True)
+            try:
+                pd.testing.assert_frame_equal(n_sub, o_sub)
+                ok_old = True
+            except AssertionError:
+                ok_old = False
+            res["2 builder rebuild == old parquet (non-insufficient subset)"] = ok_old
+            print(f"  builder rebuild == old parquet (non-insufficient subset): {'PASS' if ok_old else 'FAIL'} ({len(n_sub)} vs {len(o_sub)} rows)")
         else:
-            print("  builder rerun SKIPPED (pass --scored to include it)")
+            print("  builder rerun SKIPPED (pass --scored (files listed in modelA_build.json scored_sha256))")
 
     print("\nSUMMARY (checks 3 and 5 need human sign-off):")
     for k, v in res.items():

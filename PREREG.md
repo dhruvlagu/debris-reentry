@@ -4,7 +4,7 @@ Calibrated Reentry Forecasting for Uncontrolled LEO Objects. Pre-commitment reco
 
 **How to read this file.** A rule counts as pre-committed only from the date of the git commit that contains it. Rules are grouped by when they were decided, so a reader can see which were set before any data and which were clarified after seeing counts. Nothing here is edited silently. Changes go in a new dated section at the bottom.
 
-Status: COMMITTED (Steps 0A to 0E Feasibility Gate Complete). All Section 4 and Section 5 items confirmed and locked.
+Status: COMMITTED (Steps 0A to 0E Feasibility Gate Complete; Step 2 Frozen; Step 3 Pre-committed 12/17/2026). All Section 4, Section 5 (Step 3), and Step 2/3 items confirmed and locked.
 
 ---
 
@@ -23,7 +23,7 @@ Status: COMMITTED (Steps 0A to 0E Feasibility Gate Complete). All Section 4 and 
 - **Fleet exclusions:** large constellation payloads excluded. CubeSat fleets excluded in the main rule and included in the Test Plan C alternative rule.
 - **Altitude bands:** 3 bands, measured at each horizon's issue time, used for reporting and stratification, not as a primary test factor. Band rule proposed in Section 4.
 - **Maneuver filter:** exclude signatures drag cannot produce: a sustained rise in semi-major axis, or a perigee change with apogee roughly constant. Rule and constants in Section 4; sigma values to be filled.
-- **Kp data cutoff** (decided after downloading the GFZ file and seeing the D flag, before any decay counts): Kp is preliminary (D=0) from 2026-10-01 to 2026-11-04. Decays after 2026-09-30 are excluded so every forecast window uses definitive Kp.
+- **Kp data cutoff** (decided after downloading the GFZ file and seeing the D flag, before any decay counts): Kp is preliminary (D=0) from 2026-10-01 to 2026-11-04. Decays after 2026-09-30 are excluded so every forecast window uses definitive Kp. Superseded by Amendment 26: analysis population ends 2025-12-31.
 
 ## 3. Clarifications made after seeing stage-1 counts, before any tracking data (date: 11/05/2026)
 
@@ -56,7 +56,8 @@ These are in effect in the scripts already run. They were made after the counts,
 
 - Sigma lock dated 11/07/2026 (Section 4). Done.
 - Correlation and effective-sample-size estimates for the week/storm and parent-cluster structures. [Step 0C; design recorded in Section 7]
-- Arm 2 definition; exclusion rules and the two alternatives; density models and versions; drag coefficient assumption and range; orbit-averaging method and eccentricity cutoff; decay altitude and its mapping to decay time; ballistic-coefficient window, minimum records, poor-fit rule; hindsight definition; fixed +/-20% rule; conformal procedure and assumptions. [Steps 3 to 5]
+- Arm 2 definition; exclusion rules and the two alternatives: DONE 12/17/2026 (Section 10).
+- Density models and versions; drag coefficient assumption and range; orbit-averaging method and eccentricity cutoff; decay altitude and its mapping to decay time; ballistic-coefficient window, minimum records, poor-fit rule; hindsight definition; fixed +/-20% rule; conformal procedure and assumptions. [Steps 4 to 5]
 - Final model specification. [Step 9, tag lock-v1]
 - Switch 00c_density_power.py to two-sided per Amendment 36 before running item 10. [after Step 4, see D11]
 
@@ -113,7 +114,7 @@ Pull sources: Space-Track SATCAT (decays 2015-01-01 to 2026-09-30, 12,291 rows);
 At 30 days, the largest single storm contains 70 disturbed test objects. Storm counts, not object counts, govern precision for disturbed-regime coverage. The 0B counts are recorded in `results/00b/0b_regimes_L24.txt`; the full label-noise gate is in `results/00b/0b_gate_full_L24.txt`.
 
 ### Step 0B missing outputs to report
-- Historical NOAA 27-day outlook recoverability: historical daily 27-day outlook text archives remain unverified in bulk (no recoverability script or results file exists in the repository; primary analysis proceeds using GFZ observed space weather and persistence arms).
+- Historical NOAA 27-day outlook recoverability: historical daily 27-day outlook text archives remain unverified in bulk (no recoverability script or results file exists in the repository; primary analysis proceeds using GFZ observed space weather and persistence arms). Superseded 12/13/2026: recoverable, see amendment 38.
 - Storm counts (Kp >= 6 blocks) at alternative merge windows: 96 events at 12 h merge window; 84 events at 24 h merge window; 78 events at 48 h merge window (2015 to 2025). Results file: `results/00b/0b_regimes_L24.txt`.
 - Scored counts by year (in-scope / scored / share):
   - 30 d: 2015: 282 / 174 (0.617); 2016: 181 / 97 (0.536); 2017: 149 / 89 (0.597); 2018: 148 / 91 (0.615); 2019: 268 / 138 (0.515); 2020: 314 / 168 (0.535); 2021: 330 / 164 (0.497); 2022: 776 / 405 (0.522); 2023: 1047 / 637 (0.608); 2024: 1194 / 810 (0.678); 2025: 912 / 559 (0.613). Results file: `results/00b/0b_final_tables.txt`.
@@ -298,6 +299,13 @@ D11. 12/03/2026. src/00c/00c_density_power.py still uses one-sided alpha 0.05 an
 | Step 0E Fix 11/19/2026 | 35 | 6.6 item 35 | Repository handling of raw data under data/frozen untracked |
 | Step 1, 12/03/2026 | 36 | 6.6 item 36 | Two-sided 95% primary test (supersedes 32 on sidedness) |
 | Step 1, 12/03/2026 | 37 | 6.6 item 37 | At least 9,999 bootstrap resamples for real-data tests |
+| Step 2, 12/13/2026 | 38 | 6.6 item 38 | Historical NOAA 27-day outlooks recoverable; Arm 2 definition |
+| Step 2, 12/13/2026 | 39 | 6.6 item 39 | 27-day repeat fill rule past end of NOAA outlook |
+| Step 2, 12/13/2026 | 40 | 6.6 item 40 | Trailing 81-day F10.7 mean (min 78/81) and blank-day rule |
+| Step 3, 12/17/2026 | 41 | 6.6 item 41 | Step 3 rules E1-E5 and arm definitions recorded post-Step-0 (D9) |
+| Step 3, 12/17/2026 | 42 | 6.6 item 42 | Arm 1 constants (pre-2015 GFZ), GFZ D+1 availability, Arm 2b |
+| Step 3, 12/17/2026 | 43 | 6.6 item 43 | Test Plan C alternatives C1/C2 and "conclusion changed" rule |
+| Step 3, 12/17/2026 | 44 | 6.6 item 44 | E3 scored-set rule: "no forecast" instead of dropping rows |
 
 ## 8. 0C re-check under two-sided test, 12/03/2026
 
@@ -323,3 +331,99 @@ Measured value:
 Pass / Fail / Narrowed claim: PASS at both horizons (`0.8355 >= 0.80` at 30 d; `0.9110 >= 0.80` at 14 d). Prior 11/16/2026 one-sided 0C record and narrowed claim (disturbed-regime coverage descriptive only) remain unchanged.
 Fallback triggered? (Y/N): N
 Data problems found: `nboot = 199` (`B = 199`) retained for parity with the original 0C run and flagged as below 999 (~5 draws per 2.5% tail); `00c_power.py` 14 d null cell (`k=1, r=0.3`) is `0.0515` (within 0.3 Monte Carlo SE of 0.05 at N=2,000); edits and outputs remain uncommitted in the working tree per user instruction.
+
+## 9. Step 2 record (12/13/2026)
+
+All rules below were decided before any Model B or C result existed.
+
+### Space-weather and availability rules
+
+- **Arm 2 definition:** Historical NOAA 27-day outlooks are recoverable (weekly PDF reports 2014 to 2025, 626 reports). Arm 2 is the latest NOAA outlook usable at issue time (usable from 00:00 UTC the day after the report date). Persistence of recent observed F10.7 and Ap is the backup arm. This replaces "persistence ... or NOAA's 27-day outlook if recoverable". (Amendment 38)
+- **27-day repeat fill rule:** Days past the end of an outlook use the 27-day repeat: the value from the same report 27 days earlier. About 8 of 31 days on average at 30 d, up to 18, and at most 2 at 14 d. (Amendment 39)
+- **F10.7 81-day mean and blank-day rule:** F10.7 81-day mean is trailing, never centered, with at least 78 of 81 observed days. A blank F10.7 day (GFZ -1.0, 9 days in 2015 to 2025) reuses the last observed value and is flagged. (Amendment 40)
+- **Availability rules:** TLEs count as available from epoch + 24 h (with a 133 h sensitivity run). NOAA reports count as available only from 00:00 UTC the day after their report date. Arm 3 values are kept in a separate ORACLE file (`data/frozen/step2/ORACLE_sw_arm3.csv.gz`).
+
+### Amendments and deviations
+
+- **Amendment 38 (12/13/2026):** Historical NOAA 27-day outlooks are recoverable (weekly PDF reports 2014 to 2025, 626 reports). Arm 2 is the latest NOAA outlook usable at issue time (usable from 00:00 UTC the day after the report date). Persistence of recent observed F10.7 and Ap is the backup arm.
+- **Amendment 39 (12/13/2026):** Days past the end of an outlook use the 27-day repeat: the value from the same report 27 days earlier. About 8 of 31 days on average at 30 d, up to 18, and at most 2 at 14 d.
+- **Amendment 40 (12/13/2026):** F10.7 81-day mean is trailing, never centered, with at least 78 of 81 observed days. A blank F10.7 day (GFZ -1.0, 9 days in 2015 to 2025) reuses the last observed value and is flagged.
+- **D12. 12/13/2026.** Step 2 freeze done after Steps 0 and 1 analysis.
+- **D13. 12/13/2026.** `data/raw` was tracked in Git (in commit `6a91dcb` on `origin`), then untracked.
+- **D14. 12/13/2026.** Raw TLE bundles were first fingerprinted on 12/12/2026; no earlier hash was found.
+
+### Record counts
+
+- 5,601 objects x 2 horizons = 11,202 forecasts.
+- At least 3 TLEs in 14 d: 4,092 (30 d) and 4,209 (14 d) at 24 h lag; 4,036 (30 d) and 4,135 (14 d) at 133 h lag.
+
+### New frozen inputs and SHA-256 (from `CHECKSUMS.txt`)
+
+| File | SHA-256 |
+|---|---|
+| data/raw/noaa_weekly/2014_WeeklyPDF.tar.gz | 960f9e20de6b338230ceb3fb7eca64fa059cd598c006f330565721e611e9050d |
+| data/raw/noaa_weekly/2015_WeeklyPDF.tar.gz | 758bc66f704c829cf2f85ed19fc3e567e6499521c03721f88ff52de60f7f40b2 |
+| data/raw/noaa_weekly/2016_WeeklyPDF.tar.gz | cd2509b3bbf660425b6e57832a27d70ec748f25d883b5464feacd1bc2d309dee |
+| data/raw/noaa_weekly/2017_WeeklyPDF.tar.gz | 4c15f53116c6fffcc011d56ea720952adbb2be896ecab1420ad5864d7867b670 |
+| data/raw/noaa_weekly/2018_WeeklyPDF.tar.gz | 18b542937739daebc2b915109ac5f51c74310fae27431018044e11bad6ce5be5 |
+| data/raw/noaa_weekly/2019_WeeklyPDF.tar.gz | b0847f040005f745df20cc2b6dbb1e60018834eca6348a7e98a552c9eac8e929 |
+| data/raw/noaa_weekly/2020_WeeklyPDF.tar.gz | b5974ddfa2a77af55c8afb6ef7896c156e2549bbc1871bdf33c2e1db5fb03031 |
+| data/raw/noaa_weekly/2021_WeeklyPDF.tar.gz | ab046360612a3b070e00808478997057c682e149a32e07926ba34b5d46e0e19c |
+| data/raw/noaa_weekly/2022_WeeklyPDF.tar.gz | 51433e86f8255bdb736fb560008497f3317976aa7f24e830577893b6ac32a376 |
+| data/raw/noaa_weekly/2023_WeeklyPDF.tar.gz | 7f1e9b9eeeee44c65c40e901acdd6c2d559c2fc32680f00a6a5d1a8a80c8e397 |
+| data/raw/noaa_weekly/2024_WeeklyPDF.tar.gz | f91012b38648e8550fe69c0a7ad0a05d5ea1e81ca7f265b12215a1fbcee4f310 |
+| data/raw/noaa_weekly/2025_WeeklyPDF.tar.gz | e3aa2c4cffd21b9d142bdac55c829f853baa5a420935983522faf947cc218c01 |
+| data/raw/tle_bundles/2014/tle2014.txt | c425b59c00069554deec3be8ef829915e55c5104b3fb6216c5dce4150e5ef3fc |
+| data/raw/tle_bundles/2015/tle2015.txt | 31737cc34a04bc3dcd9230f36b80262f55b09132fdbacd364cd13620221b1a67 |
+| data/raw/tle_bundles/2016/tle2016.txt | 5edc0e75927e631551507f970a7400ab18514d7ef8f4958d163e13ba23bb79e4 |
+| data/raw/tle_bundles/2017/tle2017.txt | 295b9b29cbb5fc7dd9f0d8cef846eadbc01cec9b911fe7d6426a71dead96b802 |
+| data/raw/tle_bundles/2018/tle2018.txt | af0edc5fed05d0b1af9cf9792b3261e914aec62ab6dbedaff34f2fe8c1981879 |
+| data/raw/tle_bundles/2019/tle2019.txt | c21a64976cb01a32ffeb3d3784e8fc7ef087d11c2ce537c4acfb6f1a65717c01 |
+| data/raw/tle_bundles/2020/tle2020.txt | 24b5c196b0c78d179dd4d953db97078bb67254b9e1448ca052a3271f97baefba |
+| data/raw/tle_bundles/2021/tle2021.txt | 1d2c60021b515799442da08acbe3c81a3a59b63bd92ca2a9949788a7076f4980 |
+| data/raw/tle_bundles/2022/tle2022.txt | 8fffb2422ef6dba82c8c7129cdae254a559ac8083e65ba40a8f98b5be1c164a6 |
+| data/raw/tle_bundles/2023/tle2023.txt | 9c311c6e1072e7bf45c2b385c688d8d05e595ee72cb4bbe53d9eedf8d76ff3da |
+| data/raw/tle_bundles/2024/tle2024.txt | c97b54941e0b731d84ee7df5f66c588c8a23b9df27763d8e60bd3166523ce436 |
+| data/raw/tle_bundles/2025/tle2025.txt | 54af216ca464e004eb11313259c6a69d492a8e04266e8835f4a81ff9561a1c72 |
+| data/frozen/step2/ORACLE_sw_arm3.csv.gz | 9b306f4703e7b43e24c7f89952979de60f374b82ab93b311ff26377d831c9f96 |
+| data/frozen/step2/pit_forecasts_L24.csv | 88cb3c36eb2698ec0f5c962e730eac98147a89d45c81ec02d072f2e92f2ff7c6 |
+| data/frozen/step2/pit_tle_records_L24.csv.gz | 8c705dd9708e4b83b7cd267931aa5bb12ab32bc7f4083de4ec5359c401c205df |
+| data/frozen/step2/noaa_outlook.csv | 3d755f81252ae41b876323b96619e801abda5d2ccabeb3b4b8d60250052b0812 |
+| data/frozen/step2/pit_outlook_arm2.csv | 7104bf16469d72507903e65b249ac64f16b2abe387f61fedb5949a3fa39cf778 |
+| data/frozen/step2/pit_forecasts_L133.csv | c7dd030d6fa413209abac2d7d2227c7ea836197060ed440fe9b0d5e412bba329 |
+| data/frozen/step2/pit_tle_records_L133.csv.gz | 9ea73c260103e96219b0a4ab67067d91be4d4080bbe55712be2a217d5477e8ca |
+
+---
+
+## 10. Step 3 pre-commitment (12/17/2026)
+
+All items below were recorded after Step 0 counts and Step 2 freeze; D9 applies (post-count, not a pre-data lock).
+
+### Exclusion rules (E1-E5)
+- **E1 (Controlled deorbits, post-count):** NOT APPLIED. No controlled-decay field exists in the pulled data. The planned filter depended on gp_history, which was cancelled 11/9/2026. Only screens: Signature A (E4, near-circular only) and a manual check of 10 objects (Step 0D Check 3, none found). Limitation: controlled decays may be in the scored set. Any later screen is a sensitivity run only.
+- **E2 (Ambiguous decay dates, post-count):** exclude objects with Space-Track/TIP label mismatch (`mismatch == True`). Single-source labels are retained and flagged (`single == True`).
+- **E3 (Tracking gaps, post-count):** require at least 3 TLEs in the 14 days before issue (`epoch + 24 h <= T0`, `src/00b/00b_gate_full.py` lines 91, 115). The scored population is every object passing the 3-record, 14-day rule. A model that cannot forecast an object (e.g. Model A with fewer than 3 usable points in its 10-day window) is recorded as 'no forecast' for that row, with the count reported. Primary paired tests use objects where both models in the pair produced a forecast. The full-population result is reported as a secondary. (`data/frozen/modelA_train_v2.parquet`, SHA-256 `44d8761d5784023b4d1a77ae1584820abfe16d5719153ff5823b6092a31ad5fc`, retains all `insufficient` rows with `NaN` prediction.)
+- **E4 (Maneuvering payloads, post-count):** exclude Signature A (SMA rise > 5 * 0.2158 km on 3+ consecutive sets) for near-circular objects (`e_med <= 0.01`, `src/00b/00b_gate_full.py` lines 9, 64-71, 84-86, 116). Signature B dropped (Amendment 30). Eccentric objects (`e_med > 0.01`) are unchecked and kept.
+- **E5 (Fleet membership & cluster cap, post-count):** exclude `PAYLOAD`-only objects matching constellations (`STARLINK|ONEWEB|IRIDIUM|GLOBALSTAR|ORBCOMM|KUIPER|GUOWANG|QIANFAN`) or CubeSat fleets (`FLOCK|LEMUR|DOVE|SPACEBEE`) (`src/00b/00b_counts.py` lines 18-20, 64), and cap each parent cluster at 30 objects (`src/00b/00b_gate_full.py` line 128), exempting `1998-067` ISS deployments (`00b_gate_full.py` line 37).
+
+### Test Plan C alternatives (chosen post-counts, not sourced)
+- **C1 (post-count):** include CubeSat fleets (`FLOCK|LEMUR|DOVE|SPACEBEE` payloads) while retaining all other rules.
+- **C2 (post-count):** stricter tracking-gap tolerance requiring >=5 TLEs in 14 d and max gap <=72 h.
+- **"Conclusion changed" rule:** a sensitivity changes the conclusion if detection status flips or the primary estimate moves by >5 percentage points of median absolute log error.
+
+### Space-weather arms and availability rules
+1. **Arm 1 (No input):** fixed climatological means over all valid GFZ values through 2014-12-31 (`data/frozen/step2/arm1_constants.json`, SHA-256 `d9d921182deb30b15ce960aa852b1b50d57992e0ee89028f6e2ae309bd2e66f1`). Its bias flips sign: too dense in train, too thin in validation and test.
+   - Pre-2015 GFZ means: `F10.7_obs = 127.3839` (`n = 24,148`), `F10.7_81 = 127.2001` (`n = 21,179`), `Ap = 13.8244` (`n = 30,316`).
+   - Sensitivity (training-block means, 2015-01-01 to 2022-12-31): `F10.7_obs = 87.9679` (`n = 2,916`), `F10.7_81 = 88.2640` (`n = 2,922`), `Ap = 8.5592` (`n = 2,922`).
+2. **Arm 2 (Realistic input, primary):** latest NOAA 27-day outlook usable at 00:00 UTC the day after report date; days past outlook end take the value from the same report 27 days earlier (Amendments 38-40). Trailing 81-day F10.7 mean, min 78 days, carry-forward flagged.
+2b. **Arm 2b (Persistence, backup):** last fully observed daily F10.7 and Ap held (GFZ day D usable from D+1 00:00 UTC). Sensitivity: 27-day mean Ap.
+3. **Arm 3 (Observed input, oracle):** "perfect foresight" upper bound, not a forecast. Stored in a separate ORACLE file (`data/frozen/step2/ORACLE_sw_arm3.csv.gz`); a check script asserts arms 1, 2, and 2b never import it.
+
+### Amendments and deviations (12/17/2026)
+- **Amendment 41 (12/17/2026):** Step 3 rules E1-E5 and arm definitions recorded after Step 0. D9 applies; not a pre-data lock.
+- **Amendment 42 (12/17/2026):** Arm 1 constants = pre-2015 GFZ means; GFZ day D usable from D+1 00:00 UTC; Arm 2b = last observed values held.
+- **Amendment 43 (12/17/2026):** Test Plan C alternatives C1 (CubeSat fleets in) and C2 (>=5 TLEs in 14 d, max gap <=72 h), plus "conclusion changed" rule (detection status flips or primary estimate moves >5 points of median abs log error).
+- **Amendment 44 (12/17/2026):** E3 scored-set rule: the scored population is every object passing the 3-record, 14-day rule; models unable to forecast a row record "no forecast" rather than dropping it. Reason: the baseline's fit window must not decide who gets scored. Affects paired test sets, not the 3,332/3,468 populations.
+- **D15. 12/17/2026.** Step 3 pre-commitment written post-Step-0 data (D9 applies).
+- **D16. 12/17/2026.** E1 (controlled deorbits) is unapplied: no controlled-decay field exists in the pulled data (`gp_history` cancelled 11/9/2026); controlled decays may be in the scored set.
+- **D17. 12/17/2026.** 0C power was estimated on training rows excluding 79 object-horizon `insufficient` rows (40 at 30 d, 39 at 14 d). Not rerun; the effect is expected to be small, unverified.

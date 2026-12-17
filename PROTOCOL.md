@@ -1,8 +1,8 @@
 # Calibrated Reentry Forecasting for Uncontrolled Low Earth Orbit Objects
 
-**Research Protocol (v5, aero-first)**
+**Research Protocol (v6, aero-first)**
 Category: Physical Science and Engineering. Project type: Engineering with Data Analysis.
-Protocol amendments are logged in Section 6.3 (items 1 to 5), Section 6.5 (items 1 to 12), and Section 6.6 (items 25 to 37).
+Protocol amendments are logged in Section 6.3 (items 1 to 5), Section 6.5 (items 1 to 12), and Section 6.6 (items 25 to 44).
 
 This protocol is binding. Every threshold, rule, and metric below is written and dated before the results it governs are seen. Deviations are logged in the project notebook with date and reason. Locked items are never edited silently.
 
@@ -57,7 +57,7 @@ Environmental and policy motivation (orbital debris as a shared-resource problem
 - **Drag acceleration:** a_drag = -(1/2)(1/B) rho v_rel^2 (unit vector along relative velocity), where B = m / (Cd A), rho is air density, and v_rel is velocity relative to the rotating atmosphere.
 - **Decay rate, near-circular orbit:** da/dt = -(rho / B) sqrt(mu a) (1 - r w_E cos i / v)^2, where a is semi-major axis, mu is Earth's gravitational parameter, w_E is Earth's rotation rate, i is inclination, and the bracketed factor accounts for the atmosphere co-rotating with Earth.
 - **Eccentric orbits:** drag is averaged numerically around the orbit. The method and its eccentricity cutoff are recorded in Step 4.
-- **Density:** rho = rho(altitude, position, time, F10.7, 81-day mean F10.7, Ap) from an NRLMSIS-family model, version recorded.
+- **Density:** rho = rho(altitude, position, time, F10.7, 81-day mean F10.7 (trailing, ending the last complete day before issue), Ap) from an NRLMSIS-family model, version recorded.
 - **Forecast:** integrate the decay forward until the object reaches the decay altitude defined in Step 4. The time to reach it is the forecast remaining life.
 
 ### 5.2 Where physical uncertainty enters
@@ -65,7 +65,7 @@ Environmental and policy motivation (orbital debris as a shared-resource problem
 | Input | Why it is uncertain | How this project handles it |
 |---|---|---|
 | Atmospheric density model | Empirical model with errors that can grow in disturbed conditions | Two density models compared (Test Plan D) |
-| Space-weather forcing | Future F10.7 and Ap are not known at issue time | Three arms: none, realistic, observed (Step 3) |
+| Space-weather forcing | Future F10.7 and Ap are not known at issue time | Four arms: none (1), realistic (2), persistence backup (2b), observed (3) (Step 3) |
 | Ballistic coefficient | Shape, attitude, tumbling, and drag coefficient are not directly observed and can change during decay | Rolling-window estimate before issue, compared against a hindsight value (Test Plan D) |
 | Orbit and eccentricity treatment | Simplified averaging can bias decay rate | Sensitivity test (Step 15) |
 | Tracking data | TLEs are fitted estimates with their own noise | Label-noise gate and point-in-time rules (Step 0B) |
@@ -138,6 +138,13 @@ Note: Numbered in a single unified sequence (25 to 35) aligned with PREREG.md an
 35. (11/19/2026) Repository handling of raw data under data/frozen: untrack and gitignore data/frozen raw TLE files, keeping them local and relying on CHECKSUMS.txt for verification. Reason: Space-Track redistribution terms remain unverified; raw TLE-derived data should not be tracked remotely without verified permission. Could affect repository structure and open data dissemination.
 36. (12/03/2026) Primary paired test changed from one-sided alpha 0.05 to two-sided 95%. Statistic unchanged: relative reduction in median absolute log error, 1 - (median |log(e_cand)| / median |log(e_base)|). Resampling unchanged: paired dual bootstrap by decay week and parent cluster. A result is 'detected' only if BOTH bootstrap 95% percentile intervals (2.5th and 97.5th percentiles) exclude 0, and in the same direction. Direction positive = improvement, negative = harm; both are reportable findings. Supersedes Amendment 32 on sidedness only. Reason: no pre-assumed direction for RQ2 and RQ4; harm must be detectable. Could affect: 0C power (previously computed one-sided), final-test significance calls, all Test Plan contrasts.
 37. (12/03/2026) Real-data tests use at least 9,999 bootstrap resamples (paired dual bootstrap by decay week and parent cluster): the Step 10 final test and all Test Plan A to D contrasts. Reason: the 0C re-check used 199 resamples, which leaves about 5 draws in each 2.5% tail, so interval edges are noisy. 0C results are unchanged and retained with the 199-resample flag. Could affect final-test significance calls and Test Plan interval widths.
+38. (12/13/2026) Historical NOAA 27-day outlooks are recoverable (weekly PDF reports 2014 to 2025, 626 reports). Arm 2 is the latest NOAA outlook usable at issue time (usable from 00:00 UTC the day after the report date). Persistence of recent observed F10.7 and Ap is the backup arm. This replaces "persistence ... or NOAA's 27-day outlook if recoverable". Reason: historical weekly NOAA outlook PDFs were recovered and verified, resolving the Step 0B open item and fixing a causal arm 2 definition before modeling. Could affect: Step 3 arm 2 forecasts, Test Plan B, and Test Plan D space-weather forcing contrasts.
+39. (12/13/2026) Days past the end of an outlook use the 27-day repeat: the value from the same report 27 days earlier. About 8 of 31 days on average at 30 d, up to 18, and at most 2 at 14 d. Reason: weekly NOAA reports cover 27 days from the report date, so a 30-day forecast window (and up to 2 days at 14 d depending on report age) extends past the end of the report and needs a fixed fill rule. Could affect: arm 2 forecasts at 30 d (and to a smaller extent 14 d), Test Plan B, and Test Plan D space-weather forcing contrasts.
+40. (12/13/2026) F10.7 81-day mean is trailing, never centered, with at least 78 of 81 observed days. A blank F10.7 day (GFZ -1.0, 9 days in 2015 to 2025) reuses the last observed value and is flagged. Reason: a centered 81-day mean uses future F10.7 after issue time and violates point-in-time integrity, and GFZ uses -1.0 for missing daily F10.7 values. Could affect: NRLMSIS density inputs across Models B and C, and forecasts on or near the 9 flagged days.
+41. (12/17/2026) Step 3 rules E1-E5 and arm definitions recorded after Step 0. D9 applies; not a pre-data lock.
+42. (12/17/2026) Arm 1 constants = pre-2015 GFZ means; GFZ day D usable from D+1 00:00 UTC; Arm 2b = last observed values held.
+43. (12/17/2026) Test Plan C alternatives C1 (CubeSat fleets in) and C2 (>=5 TLEs in 14 d, max gap <=72 h), plus "conclusion changed" rule (detection status flips or primary estimate moves >5 points of median abs log error).
+44. (12/17/2026) E3 scored-set rule: the scored population is every object passing the 3-record, 14-day rule; models unable to forecast a row record "no forecast" rather than dropping it. Reason: the baseline's fit window must not decide who gets scored. Affects paired test sets, not the 3,332/3,468 populations.
 
 ## 7. Design criteria and constraints
 
@@ -165,11 +172,11 @@ Written before any modeling.
 - Disturbed: at least one 3-hour Kp of 6 or more in the forecast window.
 - Moderate: maximum Kp of 5 to under 6.
 - Quiet: maximum Kp under 5.
-- Regime is recorded both for the 3 days before issue and for the window to decay.
+- Regime is recorded both for the 3 days before issue and for the window to decay. Regime labels are stratum labels from observed Kp, never model inputs. Also report by 3-day pre-issue regime.
 - **Storm event:** a block of 3-hour Kp values of 6 or more, merged when separated by less than 48 hours. Counts are also reported with 12-hour and 24-hour merge windows as a sensitivity check.
 
 **Binding rules**
-1. **Point-in-time integrity:** every forecast uses only tracking records meeting the publication-lag rule (TLE epoch plus 24 hours must be at or before issue time), and only space-weather values available at issue time for its arm.
+1. **Point-in-time integrity:** every forecast uses only tracking records meeting the publication-lag rule (TLEs count as available from epoch + 24 h, which must be at or before issue time), and only space-weather values available at issue time for its arm (NOAA reports count as available only from 00:00 UTC the day after their report date). The scored population is every object passing the 3-record, 14-day rule. A model that cannot forecast an object (e.g. Model A with fewer than 3 usable points in its 10-day window) is recorded as 'no forecast' for that row, with the count reported. Primary paired tests use objects where both models in the pair produced a forecast. The full-population result is reported as a secondary.
 2. **Three-way chronological split:** training, validation, final test. No random split as a primary analysis.
 3. **The final test block is opened once.** Any model change afterward is a new development cycle and needs a new untouched period.
 4. **No tuning on the final test.**
@@ -194,7 +201,7 @@ Kill rule (adopted 11/03/2026, after the 10/30 review): If a published study alr
 Open verification items: Space-Track redistribution terms; bulk historical decay-message availability; exact TIP window definitions; Leonid's reported 0.1% density-model spread at 28 days.
 
 ### 0B. Event counts and label quality
-- Pull the object catalog and decay records, tracking history (orbit epoch and creation time), and daily and 3-hourly space-weather indices. Check whether historical NOAA 27-day outlooks are recoverable.
+- Pull the object catalog and decay records, tracking history (orbit epoch and creation time), and daily and 3-hourly space-weather indices. Check whether historical NOAA 27-day outlooks are recoverable. (Resolved: recoverable, see Amendment 38.)
 - **Uncontrolled filter,** fixed in advance:
   - Exclude large constellation fleets (Starlink, OneWeb, Iridium, and similar) and active payloads.
   - CubeSat fleets (for example Flock and Lemur) are excluded in the main rule and included in an alternative rule for Test Plan C.
@@ -248,15 +255,26 @@ A dated verdict per part, written before Step 1: threshold, measured value, pass
 Record Sections 7 and 8 as final, dated, before any model code.
 
 ### Step 2: Pull and freeze the dataset
-Sources: Space-Track, GFZ Potsdam, and NOAA outlooks if recoverable. Log each source, query, date, and row count as pulled. Freeze with a snapshot date and checksums. Raw files are never edited. Build a point-in-time table of exactly which records and space-weather values were available for each forecast.
+Sources: Space-Track, GFZ Potsdam, and historical NOAA 27-day outlooks. Log each source, query, date, and row count as pulled. Freeze with a snapshot date and checksums. Raw files are never edited. Build a point-in-time table of exactly which records and space-weather values were available for each forecast.
 
 ### Step 3: Exclusion rules and space-weather arms
-Write each exclusion rule with its reasoning: controlled deorbits, ambiguous decay dates, tracking gaps beyond a set length, maneuvering payloads, fleet membership. Name two alternative rules now for Test Plan C: including CubeSat fleets, and a stricter tracking-gap tolerance.
+Exclusion rules (recorded post-Step-0; D9 applies):
+- **E1 (Controlled deorbits):** NOT APPLIED. No controlled-decay field exists in the pulled data. The planned filter depended on gp_history, which was cancelled 11/9/2026. Only screens: Signature A (E4, near-circular only) and a manual check of 10 objects (Step 0D Check 3, none found). Limitation: controlled decays may be in the scored set. Any later screen is a sensitivity run only.
+- **E2 (Ambiguous decay dates):** exclude objects with Space-Track/TIP label mismatch (`mismatch == True`). Reason: ground-truth decay time is uncertain. Stated limit: single-source labels are retained and flagged (`single == True`).
+- **E3 (Tracking gaps):** require at least 3 TLEs in the 14 days before issue (available by `epoch + 24 h <= T0`). Reason: minimum data to fit ballistic coefficient and initial state. The scored population is every object passing the 3-record, 14-day rule. A model that cannot forecast an object (e.g. Model A with fewer than 3 usable points in its 10-day window) is recorded as 'no forecast' for that row, with the count reported. Primary paired tests use objects where both models in the pair produced a forecast. The full-population result is reported as a secondary.
+- **E4 (Maneuvering payloads):** exclude Signature A (SMA rise > 5 * 0.2158 km on 3+ consecutive sets) for near-circular objects (`e_med <= 0.01`). Reason: orbit-raising maneuvers break passive decay assumptions; Signature B was dropped (Amendment 30). Stated limit: unchecked for eccentric objects (`e_med > 0.01`).
+- **E5 (Fleet membership & cluster cap):** exclude `PAYLOAD` objects matching constellations (`STARLINK|ONEWEB|IRIDIUM|GLOBALSTAR|ORBCOMM|KUIPER|GUOWANG|QIANFAN`) or CubeSat fleets (`FLOCK|LEMUR|DOVE|SPACEBEE`), and cap each parent cluster at 30 objects (exempting `1998-067` ISS deployments). Reason: active station-keeping and cluster dominance. Stated limit: name filter is `PAYLOAD`-only; breakup debris named after a fleet is kept.
 
-Three arms, on the same objects and issue times:
-1. **No input:** a fixed average atmosphere.
-2. **Realistic input:** persistence of recent F10.7 and Ap, or NOAA's 27-day outlook if recoverable.
-3. **Observed input,** labeled "perfect foresight." This is an oracle input and an upper bound, not an operational forecast.
+Test Plan C alternatives (chosen post-counts, not sourced):
+- **C1:** include CubeSat fleets (`FLOCK|LEMUR|DOVE|SPACEBEE` payloads) while retaining all other rules.
+- **C2:** stricter tracking-gap tolerance requiring >=5 TLEs in 14 d and max gap <=72 h.
+- **"Conclusion changed" rule:** a sensitivity changes the conclusion if detection status flips or the primary estimate moves by >5 percentage points of median absolute log error.
+
+Four arms, on the same objects and issue times:
+1. **No input:** fixed climatological means (pre-2015 GFZ). Its bias flips sign: too dense in train, too thin in validation and test. Sensitivity: training-block means.
+2. **Realistic input (primary):** latest NOAA 27-day outlook usable at 00:00 UTC the day after report date; days past outlook end take the value from the same report 27 days earlier (Amendments 38-40). Trailing 81-day F10.7 mean, min 78 days, carry-forward flagged.
+2b. **Persistence (backup):** last fully observed daily F10.7 and Ap held. Sensitivity: 27-day mean Ap.
+3. **Observed input,** "perfect foresight." Oracle input and upper bound, not a forecast. Stored in a separate ORACLE file; a check script asserts arms 1, 2, 2b never import it.
 
 ### Step 4: Define the models
 Each model is written as an equation and parameter table so another person can rebuild it.
@@ -346,6 +364,9 @@ For each contrast, report the reduction in median absolute log error by horizon 
 - Results apply to uncontrolled objects with long enough terminal tracking.
 - Conformal coverage guarantees depend on stated assumptions that may fail in rare, extreme storms.
 - The literature search was limited, so the gap statement is not proof that no similar work exists.
+- GFZ F10.7, Ap, and Kp are final revised values, not what existed at issue time.
+- TLE publication time is assumed as epoch + 24 h, with a 133 h sensitivity run.
+- The NOAA outlook plus 27-day repeat leaves about a quarter of the 30-day window as a repeat of earlier forecast values, so 30-day arm 2 results depend on that rule.
 
 ## 13. Next steps
 
@@ -445,11 +466,11 @@ Horizons kept after label-noise gate:       30 d, 14 d
 Thresholds (total / test / disturbed):      300 / 100 / 40, with 15 in test (provisional)
 Power rule:                                 >= 80% at 15% effect, else narrow or switch (locked)
 Smallest meaningful density difference:     5% in median absolute log error [Step 0C]
-Primary test:                               paired dual block bootstrap by decay week and parent cluster, two-sided 95% (Amendment 36), test statistic: relative reduction in median absolute log error (Amendment 32, resolving D3)
+Primary test:                               paired dual block bootstrap by decay week and parent cluster, two-sided 95%, both must exclude zero same side, >=9,999 resamples (Amendments 32, 36, 37)
 Primary contrast definition (density by regime): [Test Plan D]
 BC-refit vs BC-frozen variants:             [Test Plan D]
-Arm 2 definition and window:                [Step 3]
-Exclusion rules and two alternatives:       [Step 3]
+Arm 2 definition and window:                latest NOAA 27-day outlook usable at issue time (from 00:00 UTC the day after report date), with days past report end filled by 27-day repeat from same report; persistence of recent observed F10.7 and Ap is backup (Amendments 38, 39)
+Exclusion rules and two alternatives:       E1 to E5, C1, C2 (PROTOCOL Step 3; PREREG Sec 10)
 Density models (primary and alternative) and versions:      [Step 4]
 Drag coefficient assumption and sourced range:              [Step 4]
 Orbit-averaging method and eccentricity cutoff:             [Step 4]

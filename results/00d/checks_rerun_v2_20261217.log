@@ -1,0 +1,67 @@
+/Users/dhruvlagu/.matplotlib is not a writable directory
+Matplotlib created a temporary cache directory at /var/folders/r8/cdkt2g1538q6fkt3prz7_0k00000gn/T/matplotlib-q9iulmdv because there was an issue with the default path (/Users/dhruvlagu/.matplotlib); it is highly recommended to set the MPLCONFIGDIR environment variable to a writable directory, in particular to speed up the import of Matplotlib and to better support multiprocessing.
+Matplotlib is building the font cache; this may take a moment.
+
+CHECK 1: 48 (object,horizon) rows checked; min margin 0.11 h (must be >= 0)
+  not in parquet at some horizon: 2 rows (dropped as insufficient by builder)
+
+CHECK 4:
+  PASS  decay_time is 12:00:00 UTC (date-only label convention)
+  PASS  issue_time == decay_time - horizon exactly
+  PASS  TLE EPOCH tz-naive, no NaT
+  PASS  TLE EPOCH within 2014..2026
+  PASS  TLE EPOCH sorted per object
+  PASS  decay_time date == candidates.csv 'DECAY' date (25/25)
+  PASS  objects with TLE epochs >1 d after decay label (info, expect few): 0
+
+CHECK 3 (human): inspect these 10: [32020, 39395, 31790, 37885, 51543, 46090, 40363, 38085, 40359, 42800]
+  automated Signature A/B flags on all 25 (30 d rows):
+ norad_id      ecc  sigA  sigB
+    42726 0.000570 False False
+    51442 0.000935 False False
+    42697 0.000413 False False
+    42800 0.005036 False False
+    31790 0.002438 False False
+    40363 0.014800 False  True
+    44325 0.011933 False  True
+    38085 0.015748 False False
+    21622 0.053251 False  True
+    32020 0.260667 False False
+    20230 0.060624 False False
+    44467 0.043358 False  True
+    40417 0.007995 False False
+    51543 0.003363 False False
+    40068 0.001865 False  True
+    50647 0.016174 False False
+    37885 0.002729 False False
+    39395 0.001387 False  True
+    53511 0.000905 False False
+    13770 0.000668 False False
+    41939 0.000772 False False
+    44788 0.000745 False False
+    45263 0.000501 False False
+    46090 0.000638 False False
+    40359 0.016849 False False
+
+CHECK 5 (human): view results/00d/checks/alt_<id>.png for [32020, 20230, 44467, 50647, 40363]; CHECK 3: view results/00d/checks/inspect10.png
+
+CHECK 6: parquet+TLE load 0.2s for 25 ids (full file read once); refit 0.9 ms per (object,horizon)
+  extrapolated refit-only cost: 30 d 3s, 14 d 3s (excludes physics model and conformal)
+
+CHECK 2: script rerun identical: True
+  rebuilt rows: 2775 (v2: 2775, old: 2696)
+  rebuilt status counts (horizon_d x status):
+status     cap  floor  insufficient    ok
+horizon_d                                
+14          74     59            39  1277
+30         156     47            40  1083
+  builder rebuild == v2 (full): PASS (2775 vs 2775 rows)
+  builder rebuild == old parquet (non-insufficient subset): PASS (2696 vs 2696 rows)
+
+SUMMARY (checks 3 and 5 need human sign-off):
+  PASS  1 point-in-time
+  PASS  1 refit matches parquet
+  PASS  4 dates/timezones
+  PASS  2 rerun identical (this script)
+  PASS  2 builder rebuild == v2 (full)
+  PASS  2 builder rebuild == old parquet (non-insufficient subset)
